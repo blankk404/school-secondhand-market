@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.school.market.mapper.OrderEvaluationMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="EvaluationResultMap" type="com.school.market.entity.OrderEvaluation">
+        <id property="id" column="id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="evaluatorId" column="evaluator_id"/>
+        <result property="evaluatorRole" column="evaluator_role"/>
+        <result property="score" column="score"/>
+        <result property="content" column="content"/>
+        <result property="createTime" column="create_time"/>
+        <result property="evaluatorName" column="evaluator_name"/>
+        <result property="evaluatorAvatar" column="evaluator_avatar"/>
+        <result property="goodsTitle" column="goods_title"/>
+        <result property="orderNo" column="order_no"/>
+    </resultMap>
+
+    <!-- 插入评价 -->
+    <insert id="insert" parameterType="com.school.market.entity.OrderEvaluation">
+        INSERT INTO order_evaluation (order_id, evaluator_id, evaluator_role, score, content)
+        VALUES (#{orderId}, #{evaluatorId}, #{evaluatorRole}, #{score}, #{content})
+    </insert>
+
+    <!-- 根据订单ID和角色查询评价 -->
+    <select id="selectByOrderIdAndRole" resultMap="EvaluationResultMap">
+        SELECT e.*, u.username as evaluator_name, u.avatar_path as evaluator_avatar
+        FROM order_evaluation e
+        LEFT JOIN user u ON e.evaluator_id = u.id
+        WHERE e.order_id = #{orderId} AND e.evaluator_role = #{evaluatorRole}
+    </select>
+
+    <!-- 查询用户收到的评价列表 -->
+    <select id="selectReceivedEvaluations" resultMap="EvaluationResultMap">
+        SELECT e.*, 
+               u.username as evaluator_name, 
+               u.avatar_path as evaluator_avatar,
+               g.goods_title as goods_title,
+               o.order_no as order_no
+        FROM order_evaluation e
+        INNER JOIN order_info o ON e.order_id = o.id
+        INNER JOIN goods g ON o.goods_id = g.id
+        LEFT JOIN user u ON e.evaluator_id = u.id
+        WHERE (
+            (e.evaluator_role = 1 AND o.seller_id = #{userId})  -- 买家评价的，卖家收到
+            OR 
+            (e.evaluator_role = 2 AND o.buyer_id = #{userId})   -- 卖家评价的，买家收到
+        )
+        ORDER BY e.create_time DESC
+    </select>
+
+    <!-- 根据订单ID查询所有评价 -->
+    <select id="selectByOrderId" resultMap="EvaluationResultMap">
+        SELECT e.*, u.username as evaluator_name, u.avatar_path as evaluator_avatar
+        FROM order_evaluation e
+        LEFT JOIN user u ON e.evaluator_id = u.id
+        WHERE e.order_id = #{orderId}
+        ORDER BY e.create_time DESC
+    </select>
+
+    <!-- 检查用户是否已对订单进行评价 -->
+    <select id="countByOrderIdAndEvaluatorId" resultType="int">
+        SELECT COUNT(*) 
+        FROM order_evaluation 
+        WHERE order_id = #{orderId} AND evaluator_id = #{evaluatorId}
+    </select>
+
+</mapper>
+

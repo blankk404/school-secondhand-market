@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.market.mapper.GoodsImageMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="GoodsImage">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="goods_id" property="goodsId" jdbcType="INTEGER"/>
+        <result column="img_path" property="imgPath" jdbcType="VARCHAR"/>
+        <result column="sort" property="sort" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 批量插入商品图片 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO goods_image (goods_id, img_path, sort)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.goodsId}, #{item.imgPath}, #{item.sort})
+        </foreach>
+    </insert>
+
+    <!-- 根据商品ID查询图片列表 -->
+    <select id="selectByGoodsId" resultMap="BaseResultMap">
+        SELECT id, goods_id, img_path, sort
+        FROM goods_image
+        WHERE goods_id = #{goodsId}
+        ORDER BY sort ASC
+    </select>
+
+    <!-- 根据商品ID删除图片 -->
+    <delete id="deleteByGoodsId">
+        DELETE FROM goods_image WHERE goods_id = #{goodsId}
+    </delete>
+
+</mapper>

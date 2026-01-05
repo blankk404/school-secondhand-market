@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.market.mapper.GoodsMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="Goods">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="goods_title" property="goodsTitle" jdbcType="VARCHAR"/>
+        <result column="price" property="price" jdbcType="DECIMAL"/>
+        <result column="original_price" property="originalPrice" jdbcType="DECIMAL"/>
+        <result column="category_id" property="categoryId" jdbcType="INTEGER"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="img_path" property="imgPath" jdbcType="VARCHAR"/>
+        <result column="seller_id" property="sellerId" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <!-- 扩展字段 -->
+        <result column="category_name" property="categoryName" jdbcType="VARCHAR"/>
+        <result column="seller_name" property="sellerName" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        g.id, g.goods_title, g.price, g.original_price, g.category_id, g.description, 
+        g.img_path, g.seller_id, g.status, g.create_time
+    </sql>
+
+    <!-- 插入商品 -->
+    <insert id="insert" parameterType="Goods" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO goods (goods_title, price, original_price, category_id, description, 
+                          img_path, seller_id, status, create_time)
+        VALUES (#{goodsTitle}, #{price}, #{originalPrice}, #{categoryId}, #{description}, 
+                #{imgPath}, #{sellerId}, #{status}, #{createTime})
+    </insert>
+
+    <!-- 根据ID查询商品 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, 
+               gc.category_name, u.username as seller_name
+        FROM goods g
+        LEFT JOIN goods_category gc ON g.category_id = gc.id
+        LEFT JOIN user u ON g.seller_id = u.id
+        WHERE g.id = #{id}
+    </select>
+
+    <!-- 查询所有在售商品 -->
+    <select id="selectOnSaleGoods" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, 
+               gc.category_name, u.username as seller_name
+        FROM goods g
+        LEFT JOIN goods_category gc ON g.category_id = gc.id
+        LEFT JOIN user u ON g.seller_id = u.id
+        WHERE g.status = 1
+        AND NOT EXISTS (
+            SELECT 1 FROM order_info o 
+            WHERE o.goods_id = g.id AND o.status = 0
+        )
+        ORDER BY g.create_time DESC
+    </select>
+
+    <!-- 根据卖家ID和状态查询商品列表 -->
+    <select id="selectBySellerIdAndStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, 
+               gc.category_name, u.username as seller_name
+        FROM goods g
+        LEFT JOIN goods_category gc ON g.category_id = gc.id
+        LEFT JOIN user u ON g.seller_id = u.id
+        WHERE g.seller_id = #{sellerId}
+        <if test="status != null">
+            AND g.status = #{status}
+        </if>
+        ORDER BY g.create_time DESC
+    </select>
+
+    <!-- 更新商品 -->
+    <update id="update" parameterType="Goods">
+        UPDATE goods
+        <set>
+            <if test="goodsTitle != null and goodsTitle != ''">
+                goods_title = #{goodsTitle},
+            </if>
+            <if test="price != null">
+                price = #{price},
+            </if>
+            <if test="originalPrice != null">
+                original_price = #{originalPrice},
+            </if>
+            <if test="categoryId != null">
+                category_id = #{categoryId},
+            </if>
+            <if test="description != null">
+                description = #{description},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除商品 -->
+    <delete id="deleteById">
+        DELETE FROM goods WHERE id = #{id}
+    </delete>
+
+    <!-- 搜索商品 -->
+    <select id="searchGoods" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, 
+               gc.category_name, u.username as seller_name
+        FROM goods g
+        LEFT JOIN goods_category gc ON g.category_id = gc.id
+        LEFT JOIN user u ON g.seller_id = u.id
+        WHERE g.status = 1
+        AND NOT EXISTS (
+            SELECT 1 FROM order_info o 
+            WHERE o.goods_id = g.id AND o.status = 0
+        )
+        <if test="categoryId != null and categoryId > 0">
+            AND g.category_id = #{categoryId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND g.goods_title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY g.create_time DESC
+    </select>
+
+    <!-- 查询用户收藏的商品列表 -->
+    <select id="selectCollectedByUserId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, 
+               gc.category_name, u.username as seller_name
+        FROM goods g
+        LEFT JOIN goods_category gc ON g.category_id = gc.id
+        LEFT JOIN user u ON g.seller_id = u.id
+        INNER JOIN goods_collection gcol ON g.id = gcol.goods_id
+        WHERE gcol.user_id = #{userId}
+        ORDER BY gcol.create_time DESC
+    </select>
+
+</mapper>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.market.mapper.GoodsCommentMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="GoodsComment">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="goods_id" property="goodsId" jdbcType="INTEGER"/>
+        <result column="user_id" property="userId" jdbcType="INTEGER"/>
+        <result column="parent_id" property="parentId" jdbcType="INTEGER"/>
+        <result column="content" property="content" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="is_deleted" property="isDeleted" jdbcType="INTEGER"/>
+        <!-- 扩展字段 -->
+        <result column="username" property="username" jdbcType="VARCHAR"/>
+        <result column="avatar_path" property="avatarPath" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 插入评论 -->
+    <insert id="insert" parameterType="GoodsComment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO goods_comment (goods_id, user_id, parent_id, content, create_time, is_deleted)
+        VALUES (#{goodsId}, #{userId}, #{parentId}, #{content}, #{createTime}, 0)
+    </insert>
+
+    <!-- 根据商品ID查询一级评论 -->
+    <select id="selectByGoodsId" resultMap="BaseResultMap">
+        SELECT gc.id, gc.goods_id, gc.user_id, gc.parent_id, gc.content, gc.create_time, gc.is_deleted,
+               u.username, u.avatar_path
+        FROM goods_comment gc
+                 LEFT JOIN user u ON gc.user_id = u.id
+        WHERE gc.goods_id = #{goodsId} AND gc.parent_id = 0 AND gc.is_deleted = 0
+        ORDER BY gc.create_time DESC
+    </select>
+
+    <!-- 根据父评论ID查询回复列表 -->
+    <select id="selectByParentId" resultMap="BaseResultMap">
+        SELECT gc.id, gc.goods_id, gc.user_id, gc.parent_id, gc.content, gc.create_time, gc.is_deleted,
+               u.username, u.avatar_path
+        FROM goods_comment gc
+                 LEFT JOIN user u ON gc.user_id = u.id
+        WHERE gc.parent_id = #{parentId} AND gc.is_deleted = 0
+        ORDER BY gc.create_time ASC
+    </select>
+
+    <!-- 删除评论（软删除） -->
+    <update id="deleteById">
+        UPDATE goods_comment SET is_deleted = 1 WHERE id = #{id}
+    </update>
+
+</mapper>

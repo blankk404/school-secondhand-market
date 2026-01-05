@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.market.mapper.OrderInfoMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="OrderInfo">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="order_no" property="orderNo" jdbcType="VARCHAR"/>
+        <result column="goods_id" property="goodsId" jdbcType="INTEGER"/>
+        <result column="buyer_id" property="buyerId" jdbcType="INTEGER"/>
+        <result column="seller_id" property="sellerId" jdbcType="INTEGER"/>
+        <result column="total_price" property="totalPrice" jdbcType="DECIMAL"/>
+        <result column="receive_address" property="receiveAddress" jdbcType="VARCHAR"/>
+        <result column="receive_phone" property="receivePhone" jdbcType="VARCHAR"/>
+        <result column="seller_delivery_address" property="sellerDeliveryAddress" jdbcType="VARCHAR"/>
+        <result column="seller_delivery_phone" property="sellerDeliveryPhone" jdbcType="VARCHAR"/>
+        <result column="delivery_type" property="deliveryType" jdbcType="INTEGER"/>
+        <result column="express_company" property="expressCompany" jdbcType="VARCHAR"/>
+        <result column="express_no" property="expressNo" jdbcType="VARCHAR"/>
+        <result column="logistics_status" property="logisticsStatus" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <!-- 扩展字段 -->
+        <result column="goods_title" property="goodsTitle" jdbcType="VARCHAR"/>
+        <result column="goods_image" property="goodsImage" jdbcType="VARCHAR"/>
+        <result column="buyer_name" property="buyerName" jdbcType="VARCHAR"/>
+        <result column="buyer_phone" property="buyerPhone" jdbcType="VARCHAR"/>
+        <result column="buyer_address" property="buyerAddress" jdbcType="VARCHAR"/>
+        <result column="seller_name" property="sellerName" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 插入订单 -->
+    <insert id="insert" parameterType="OrderInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO order_info (order_no, goods_id, buyer_id, seller_id, total_price, receive_address, receive_phone, status, create_time)
+        VALUES (#{orderNo}, #{goodsId}, #{buyerId}, #{sellerId}, #{totalPrice}, #{receiveAddress}, #{receivePhone}, #{status}, #{createTime})
+    </insert>
+
+    <!-- 根据ID查询订单 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT o.id, o.order_no, o.goods_id, o.buyer_id, o.seller_id, o.total_price, o.receive_address, o.receive_phone,
+               o.seller_delivery_address, o.seller_delivery_phone, o.delivery_type, o.express_company, o.express_no,
+               l.status as logistics_status,
+               o.status, o.create_time, o.update_time,
+               g.goods_title, gi.img_path as goods_image,
+               buyer.username as buyer_name, buyer.phone as buyer_phone, buyer.address as buyer_address,
+               seller.username as seller_name
+        FROM order_info o
+        LEFT JOIN goods g ON o.goods_id = g.id
+        LEFT JOIN (SELECT goods_id, MIN(id) as min_id FROM goods_image GROUP BY goods_id) first_img ON g.id = first_img.goods_id
+        LEFT JOIN goods_image gi ON first_img.min_id = gi.id
+        LEFT JOIN user buyer ON o.buyer_id = buyer.id
+        LEFT JOIN user seller ON o.seller_id = seller.id
+        LEFT JOIN logistics l ON o.id = l.order_id
+        WHERE o.id = #{id}
+    </select>
+
+    <!-- 根据订单编号查询订单 -->
+    <select id="selectByOrderNo" resultMap="BaseResultMap">
+        SELECT o.id, o.order_no, o.goods_id, o.buyer_id, o.seller_id, o.total_price, o.receive_address, o.receive_phone,
+               o.seller_delivery_address, o.seller_delivery_phone, o.delivery_type, o.express_company, o.express_no,
+               l.status as logistics_status,
+               o.status, o.create_time, o.update_time,
+               g.goods_title, gi.img_path as goods_image,
+               buyer.username as buyer_name, buyer.phone as buyer_phone, buyer.address as buyer_address,
+               seller.username as seller_name
+        FROM order_info o
+        LEFT JOIN goods g ON o.goods_id = g.id
+        LEFT JOIN (SELECT goods_id, MIN(id) as min_id FROM goods_image GROUP BY goods_id) first_img ON g.id = first_img.goods_id
+        LEFT JOIN goods_image gi ON first_img.min_id = gi.id
+        LEFT JOIN user buyer ON o.buyer_id = buyer.id
+        LEFT JOIN user seller ON o.seller_id = seller.id
+        LEFT JOIN logistics l ON o.id = l.order_id
+        WHERE o.order_no = #{orderNo}
+    </select>
+
+    <!-- 查询买家订单列表 -->
+    <select id="selectByBuyerIdAndStatus" resultMap="BaseResultMap">
+        SELECT o.id, o.order_no, o.goods_id, o.buyer_id, o.seller_id, o.total_price, o.receive_address, o.receive_phone,
+               o.seller_delivery_address, o.seller_delivery_phone, o.delivery_type, o.express_company, o.express_no,
+               l.status as logistics_status,
+               o.status, o.create_time, o.update_time,
+               g.goods_title, gi.img_path as goods_image,
+               seller.username as seller_name
+        FROM order_info o
+        LEFT JOIN goods g ON o.goods_id = g.id
+        LEFT JOIN (SELECT goods_id, MIN(id) as min_id FROM goods_image GROUP BY goods_id) first_img ON g.id = first_img.goods_id
+        LEFT JOIN goods_image gi ON first_img.min_id = gi.id
+        LEFT JOIN user seller ON o.seller_id = seller.id
+        LEFT JOIN logistics l ON o.id = l.order_id
+        WHERE o.buyer_id = #{buyerId}
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        ORDER BY o.create_time DESC
+    </select>
+
+    <!-- 查询卖家订单列表 -->
+    <select id="selectBySellerIdAndStatus" resultMap="BaseResultMap">
+        SELECT o.id, o.order_no, o.goods_id, o.buyer_id, o.seller_id, o.total_price, o.receive_address, o.receive_phone,
+               o.seller_delivery_address, o.seller_delivery_phone, o.delivery_type, o.express_company, o.express_no,
+               l.status as logistics_status,
+               o.status, o.create_time, o.update_time,
+               g.goods_title, gi.img_path as goods_image,
+               buyer.username as buyer_name
+        FROM order_info o
+        LEFT JOIN goods g ON o.goods_id = g.id
+        LEFT JOIN (SELECT goods_id, MIN(id) as min_id FROM goods_image GROUP BY goods_id) first_img ON g.id = first_img.goods_id
+        LEFT JOIN goods_image gi ON first_img.min_id = gi.id
+        LEFT JOIN user buyer ON o.buyer_id = buyer.id
+        LEFT JOIN logistics l ON o.id = l.order_id
+        WHERE o.seller_id = #{sellerId}
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        ORDER BY o.create_time DESC
+    </select>
+
+    <!-- 更新订单状态 -->
+    <update id="updateStatus">
+        UPDATE order_info
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新订单信息 -->
+    <update id="update" parameterType="OrderInfo">
+        UPDATE order_info
+        <set>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="totalPrice != null">
+                total_price = #{totalPrice},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新订单（包括状态、地址、电话等） -->
+    <update id="updateOrder" parameterType="OrderInfo">
+        UPDATE order_info
+        <set>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="totalPrice != null">
+                total_price = #{totalPrice},
+            </if>
+            <if test="receiveAddress != null">
+                receive_address = #{receiveAddress},
+            </if>
+            <if test="receivePhone != null">
+                receive_phone = #{receivePhone},
+            </if>
+            <if test="sellerDeliveryAddress != null">
+                seller_delivery_address = #{sellerDeliveryAddress},
+            </if>
+            <if test="sellerDeliveryPhone != null">
+                seller_delivery_phone = #{sellerDeliveryPhone},
+            </if>
+            <if test="deliveryType != null">
+                delivery_type = #{deliveryType},
+            </if>
+            <if test="expressCompany != null">
+                express_company = #{expressCompany},
+            </if>
+            <if test="expressNo != null">
+                express_no = #{expressNo},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+</mapper>
+
